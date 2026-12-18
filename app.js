@@ -1,6 +1,9 @@
 (() => {
   "use strict";
 
+  const config = window.CAMPUSFRESH_CONFIG || {};
+  const API_BASE_URL = String(config.apiBaseUrl || "").replace(/\/+$/, "");
+  const ADMIN_PORTAL_URL = String(config.adminPortalUrl || "https://campusfresh-admin.onrender.com").replace(/\/+$/, "");
   const IMAGE_URL = "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=1200&q=85";
   const WHATSAPP = "https://wa.me/250798010753";
   const translations = {
@@ -352,12 +355,12 @@
     plan: "",
     currentOrder: null,
     currentInquiry: null,
-    trackingId: "CF-2050",
+    trackedOrder: null,
+    trackingId: API_BASE_URL ? "" : "CF-2050",
     trackingError: "",
+    trackingLoading: false,
     serviceFilter: "all",
     partnerInterest: "Campus partnership",
-    adminTab: "Orders",
-    adminSearch: "",
     chatOpen: false,
     chatAnswers: Array.isArray(savedChatAnswers) ? savedChatAnswers : [],
     language: ["en", "rw", "fr"].includes(savedLanguage) ? savedLanguage : "en",
@@ -450,11 +453,30 @@
   function money(value) {
     return Number(value || 0).toLocaleString("en-US");
   }
-  function sameCustomer(first, second) {
-    const firstPhone = String(first.phone || "").replace(/\D/g, "");
-    const secondPhone = String(second.phone || "").replace(/\D/g, "");
-    if (firstPhone && secondPhone) return firstPhone === secondPhone;
-    return String(first.customer || "").trim().toLocaleLowerCase() === String(second.customer || "").trim().toLocaleLowerCase();
+  async function apiRequest(path, options = {}) {
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+      });
+    } catch (error) {
+      console.error("CampusFresh service request failed.", error);
+      throw new Error("The booking service is temporarily unavailable. Please try again.");
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      console.error("CampusFresh service returned an invalid response.", error);
+      throw new Error("The service returned an invalid response. Please try again.");
+    }
+    if (!response.ok) {
+      const requestError = new Error(result.error || "The request could not be completed.");
+      requestError.status = response.status;
+      throw requestError;
+    }
+    return result;
   }
   function activeService() {
     return services.find(service => service.id === state.selectedService) || services[0];
@@ -587,12 +609,12 @@
     return `<section class="page-shell"><div class="booking-shell">
       <button type="button" class="back-link" data-view="home">← Back to campus life</button>
       <div class="eyebrow">Your next fresh start</div><h1 class="page-title">Let’s take a load off.</h1>
-      <p class="page-intro">Sample booking • choose a pickup slot and payment option, then confirm.</p>
+      <p class="page-intro">${API_BASE_URL ? "Choose your laundry service, pickup slot and payment option, then confirm your booking." : "Sample booking • choose a pickup slot and payment option, then confirm."}</p>
       <div class="booking-layout">
         <form class="form-card" id="booking-form">
           <section class="form-section"><h2>01 / Your details</h2><div class="form-grid">
-            <div class="field"><label for="booking-name">Full name</label><input id="booking-name" name="name" autocomplete="name" required placeholder="Your full name" value="Aline Mukamana"></div>
-            <div class="field"><label for="booking-phone">Phone number</label><input id="booking-phone" name="phone" type="tel" autocomplete="tel" required placeholder="+250 78X XXX XXX" value="+250 78X XXX XXX"></div>
+            <div class="field"><label for="booking-name">Full name</label><input id="booking-name" name="name" autocomplete="name" required placeholder="Your full name"></div>
+            <div class="field"><label for="booking-phone">Phone number</label><input id="booking-phone" name="phone" type="tel" autocomplete="tel" required placeholder="+250 78X XXX XXX"></div>
             <div class="field full"><label for="booking-location">Pickup location</label><input id="booking-location" name="location" required value="${escapeHtml(state.pickup)}" placeholder="Residence, building or campus gate"></div>
           </div></section>
           <section class="form-section"><h2>02 / Your laundry</h2><div class="form-grid">
@@ -641,14 +663,17 @@
   }
 
   function trackingView() {
-    const order = orders.find(item => item.id.toUpperCase() === state.trackingId.trim().toUpperCase());
+    const order = API_BASE_URL
+      ? state.trackedOrder
+      : orders.find(item => item.id.toUpperCase() === state.trackingId.trim().toUpperCase());
     const progress = { Scheduled: 1, "Pickup scheduled": 1, "Booking confirmed": 0, Collection: 1, Washing: 2, Drying: 3, Ready: 4, Delivered: 4 }[order?.status] ?? 0;
     return `<section class="page-shell"><div class="tracking-shell">
       <button type="button" class="back-link" data-view="home">← Back to home</button>
       <div class="eyebrow">Fresh, every step of the way</div><h1 class="page-title">Your laundry.<br>No guessing.</h1>
-      <p class="page-intro">Enter the order ID from your booking confirmation. This preview uses sample orders.</p>
-      <form class="tracking-search" id="tracking-form"><label class="visually-hidden" for="tracking-id">Order ID</label><input id="tracking-id" name="orderId" value="${escapeHtml(state.trackingId)}" placeholder="e.g. CF-2050"><button class="button button-primary" type="submit">Find order</button></form>
+      <p class="page-intro">${API_BASE_URL ? "Enter the order ID from your booking confirmation to check its latest status." : "Enter an order ID to look up this local preview’s sample orders."}</p>
+      <form class="tracking-search" id="tracking-form"><label class="visually-hidden" for="tracking-id">Order ID</label><input id="tracking-id" name="orderId" value="${escapeHtml(state.trackingId)}" placeholder="${API_BASE_URL ? "e.g. CF-0123456789ABCDEF0123" : "e.g. CF-2050"}" required><button class="button button-primary" type="submit" ${state.trackingLoading ? "disabled" : ""}>${state.trackingLoading ? "Looking up…" : "Find order"}</button></form>
       ${state.trackingError ? `<div class="notice" role="alert">${escapeHtml(state.trackingError)}</div>` : ""}
+      ${state.trackingLoading ? `<div class="notice" role="status">Looking up your order…</div>` : ""}
       ${order ? `<article class="tracking-card">
         <div class="order-heading"><div class="order-symbol" aria-hidden="true">▦</div><div><h2>Order #${escapeHtml(order.id)}</h2><p>${escapeHtml(order.service)} · ${escapeHtml(order.location)}</p></div></div>
         <div class="status-banner"><strong>${order.status === "Scheduled" ? "Pickup scheduled" : escapeHtml(order.status)}</strong><span>${escapeHtml(order.slot)}</span></div>
@@ -704,64 +729,11 @@
     </div></section>`;
   }
 
-  function adminView() {
-    const statusesInProgress = ["Scheduled", "Pickup scheduled", "Booking confirmed", "Collection", "Washing", "Drying"];
-    const inProgress = orders.filter(order => statusesInProgress.includes(order.status)).length + 5;
-    const pending = orders.filter(order => order.payment === "Pending" || order.payment === "At pickup").length;
-    const collected = orders.filter(order => order.payment === "Paid").reduce((sum, order) => sum + Number(order.total || 0), 0);
-    const sampleCollected = sampleOrders.filter(order => order.payment === "Paid").reduce((sum, order) => sum + order.total, 0);
-    const metrics = [
-      ["Today’s orders", Math.max(0, 12 + orders.length - sampleOrders.length), "4 campus pickup routes"],
-      ["In progress", inProgress, "Collected through to dispatch"],
-      ["Collected today", `RWF ${money(collected + 48000 - sampleCollected)}`, "Payments received · sample"],
-      ["Payments pending", pending, "Final totals awaiting payment"]
-    ];
-    const visibleOrders = orders.slice(0, 12);
-    const visibleCustomers = visibleOrders.filter((order, index) =>
-      visibleOrders.findIndex(candidate => sameCustomer(order, candidate)) === index
-    );
-    const statusMarkup = status => {
-      const tone = ["Delivered", "Ready", "Paid"].includes(status) ? "status-done" :
-        ["Scheduled", "Pickup scheduled", "Pending", "At pickup"].includes(status) ? "status-waiting" : "status-progress";
-      return `<span class="status-pill ${tone}">${escapeHtml(status)}</span>`;
-    };
-    const trashIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m3.2 0 .4 13m4.2-13-.4 13"/></svg>';
-    const resetIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L4 9m0 0V4m0 5h5m-5 4a8 8 0 0 0 14.8 4L20 15m0 0v5m0-5h-5"/></svg>';
-    const actionButton = (label, attribute, id, danger = false) =>
-      `<button type="button" class="table-action${danger ? " table-action-danger" : ""}" ${attribute}="${escapeHtml(id)}">${label === "Reset payment" ? resetIcon : trashIcon}<span>${t(label)}</span></button>`;
-    const rows = (state.adminTab === "Customers" ? visibleCustomers : visibleOrders).map(order => {
-      const canProgress = order.status === "Washing" || order.status === "Drying" || order.status === "Ready";
-      const actionLabel = order.status === "Washing" ? "Mark ready" : order.status === "Drying" ? "Mark ready" : order.status === "Ready" ? "Mark delivered" : "";
-      if (state.adminTab === "Customers") {
-        return `<tr><td>${escapeHtml(order.customer)}</td><td>${escapeHtml(order.phone || "—")}</td><td>${escapeHtml(order.id)}</td><td>${escapeHtml(order.service)}</td><td>${statusMarkup(order.status)}</td><td>${escapeHtml(order.location)}</td><td>${actionButton("Delete customer", "data-delete-customer", order.id, true)}</td></tr>`;
-      }
-      if (state.adminTab === "Payments") {
-        return `<tr><td>${escapeHtml(order.id)}</td><td>${escapeHtml(order.customer)}</td><td>${order.total ? money(order.total) : "Estimate"}</td><td>${statusMarkup(order.payment)}</td><td>${statusMarkup(order.status)}</td><td>${escapeHtml(order.service)}</td><td>${actionButton("Reset payment", "data-reset-payment", order.id)}</td></tr>`;
-      }
-      return `<tr><td>${escapeHtml(order.id)}</td><td>${escapeHtml(order.customer)}</td><td>${escapeHtml(order.service)}</td><td>${order.total ? money(order.total) : "Estimate"}</td><td>${statusMarkup(order.payment)}</td><td>${statusMarkup(order.status)}</td><td><div class="table-actions">${canProgress ? `<button type="button" class="table-action" data-progress="${escapeHtml(order.id)}">${actionLabel}</button>` : ""}${actionButton("Delete", "data-delete-order", order.id, true)}</div></td></tr>`;
-    }).join("");
-    const adminNavItems = [
-      ["Orders", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>'],
-      ["Customers", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.4 2.3-5.5 5.5-5.5s5.5 2.1 5.5 5.5M16 5.3a3 3 0 0 1 0 5.8m1 3.5c2.2.5 3.5 2.3 3.5 5.4"/></svg>'],
-      ["Payments", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18m-14 5h4"/></svg>']
-    ];
-    return `<section class="admin-page"><aside class="admin-sidebar">
-      <div class="admin-brand-lockup"><img class="brand-mark admin-logo" src="assets/campusfresh-washer.png" alt=""><div><div class="admin-brand">CampusFresh</div><div class="admin-subtitle">Operations</div></div></div>
-      <nav class="admin-nav" aria-label="Operations views">${adminNavItems.map(([item, icon]) => `<button type="button" class="${state.adminTab === item ? "active" : ""}" aria-current="${state.adminTab === item ? "page" : "false"}" data-admin-tab="${item}">${icon}<span>${item}</span></button>`).join("")}</nav>
-    </aside>
-    <div class="admin-content"><div class="admin-top"><div><h1>Laundry operations</h1><p>Huye pilot · Friday, 18 December 2026</p></div><div class="admin-actions">${headerAction("View website", "home", "button button-secondary")}${headerAction("New order", "booking")}</div></div>
-      <div class="metrics-grid">${metrics.map(([label,value,note]) => `<article class="metric-card"><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("")}</div>
-      <section class="table-card"><div class="table-heading"><div><h2>${state.adminTab}</h2><p>${state.adminTab === "Orders" ? `Showing ${Math.min(orders.length, 12)} of ${Math.max(12, orders.length)} sample orders · open customer and payment views from the sidebar.` : state.adminTab === "Customers" ? "Recent customers with active and completed laundry orders." : "Payment status across current sample orders."}</p></div><label class="admin-search"><span class="visually-hidden">Search by order, customer, or status</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" data-admin-search placeholder="Search by order, customer, or status" value="${escapeHtml(state.adminSearch)}" aria-label="Search by order, customer, or status"><span id="admin-search-status" role="status" aria-live="polite">Search your current list</span></label></div>
-        <div class="table-wrap"><table class="orders-table"><thead><tr>${(state.adminTab === "Orders" ? ["Order ID","Customer","Service","Total (RWF)","Payment","Status","Action"] : state.adminTab === "Customers" ? ["Customer","Phone","Latest order","Service","Status","Location","Action"] : ["Order ID","Customer","Total (RWF)","Payment","Status","Service","Action"]).map(x => `<th>${t(x)}</th>`).join("")}</tr></thead><tbody>${rows || (!state.adminSearch ? `<tr><td colspan="7" class="empty-table">No orders yet. Create a booking to get started.</td></tr>` : "")}<tr data-search-empty hidden><td colspan="7" class="empty-table">No matching results. Try another search.</td></tr></tbody></table></div>
-      </section>
-    </div></section>`;
-  }
-
   function chatWidget() {
     const questions = [
       ["▣", "How do I book?", "Choose “Book a laundry”, pick your service and campus pickup slot, then confirm. You’ll get an order ID to track your laundry."],
       ["◇", "What does it cost?", "Wash & fold starts at RWF 1,500 per kg. The estimate updates as you choose a service and weight; your final total is confirmed at pickup."],
-      ["▦", "Where’s my order?", "Enter your order ID on the Track order page. You can try sample ID CF-2050 or track your latest booking."],
+      ["▦", "Where’s my order?", API_BASE_URL ? "Enter the order ID from your booking confirmation on the Track order page to see the latest status." : "Enter your order ID on the Track order page. You can try sample ID CF-2050 or track your latest booking."],
       ["⌖", "Where do you collect?", "We collect and deliver around the University of Rwanda, Huye campus, including the main residence gate."]
     ];
     const answers = state.chatAnswers.map((answer, index) => `
@@ -769,11 +741,11 @@
       <div class="chat-bubble answer"><strong>FreshBot demo</strong><span class="assistant-reply">${escapeHtml(chatReply(answer.question, state.chatAnswers.slice(0, index).map(previous => previous.question)))}</span></div>`).join("");
     return `<button class="chat-launcher" type="button" data-chat-open ${state.chatOpen ? "hidden" : ""}><span class="chat-launcher-icon">☻</span> Ask FreshBot</button>
       <section class="chat-window" aria-label="FreshBot assistant" ${state.chatOpen ? "" : "hidden"}>
-        <header class="chat-header"><div class="chat-title"><span class="chat-icon">☻</span><div><strong>FreshBot</strong><small>CampusFresh laundry assistant · demo</small></div></div><button class="chat-close" type="button" aria-label="Close chat" data-chat-close>×</button></header>
+        <header class="chat-header"><div class="chat-title"><span class="chat-icon">☻</span><div><strong>FreshBot</strong><small>CampusFresh laundry assistant · demo replies</small></div></div><button class="chat-close" type="button" aria-label="Close chat" data-chat-close>×</button></header>
         <div class="chat-content"><div class="chat-bubble"><strong>FreshBot</strong>Hi, I’m FreshBot! I can help with laundry, pricing, bookings, pickup points, and order tracking. What can I help you with?</div>${answers}
           <p class="quick-label">Choose a quick question</p><div class="quick-grid">${questions.map(([icon,question]) => `<button class="quick-question" type="button" data-question="${escapeHtml(question)}"><span>${icon}</span>${question}</button>`).join("")}</div>
         </div><form class="chat-compose" id="chat-form"><label class="visually-hidden" for="chat-message">Send message</label><input id="chat-message" name="message" maxlength="500" required autocomplete="off" placeholder="Type your message…"><button type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-5.5 16-3.1-6.2L4 12Z"/><path d="M11.4 13.8 20 4"/></svg></button></form>
-        <div class="chat-bottom"><small>Demo replies use local data; no AI provider or live order service is connected.</small><a href="${WHATSAPP}" target="_blank" rel="noopener noreferrer">Chat with the team on WhatsApp ↗</a></div>
+        <div class="chat-bottom"><small>${API_BASE_URL ? "Demo replies; use Track order for live booking status. No AI provider is connected." : "Demo replies use local sample data; no AI provider or live order service is connected."}</small><a href="${WHATSAPP}" target="_blank" rel="noopener noreferrer">Chat with the team on WhatsApp ↗</a></div>
       </section>`;
   }
 
@@ -826,6 +798,13 @@
       );
     }
     if (orderReference) {
+      if (API_BASE_URL) {
+        return localized(
+          "For live order details, open Track order and enter that reference. I don’t look up order records in this chat.",
+          "Pour consulter le statut réel, ouvrez Suivre une commande et saisissez cette référence. Je ne consulte pas les commandes dans cette conversation.",
+          "Kugira ngo urebe amakuru nyayo, fungura ahakurikirana itumiza wandikemo iyo nimero. Iyi chat ntireba amakuru y’atumiza."
+        );
+      }
       if (!order) {
         return localized(
           `I can’t find ${orderReference[0]} in the current demo records. Please check the reference and try again, or contact the team on WhatsApp.`,
@@ -840,6 +819,13 @@
       );
     }
     if (matches(intents.tracking)) {
+      if (API_BASE_URL) {
+        return localized(
+          "To check the latest order status, open Track order and enter the reference from your booking confirmation.",
+          "Pour consulter le statut le plus récent, ouvrez Suivre une commande et saisissez la référence de votre confirmation.",
+          "Kugira ngo urebe uko itumiza rihagaze, fungura ahakurikirana itumiza wandikemo nimero iri ku butumwa bwemeza."
+        );
+      }
       return localized(
         "I can check the order records available in this demo. What’s your order reference (for example, CF-2050)?",
         "Je peux consulter les commandes disponibles dans cette démo. Quel est votre numéro de commande (par exemple CF-2050) ?",
@@ -1021,7 +1007,8 @@
         <a class="contact-card" data-share-x href="https://twitter.com/intent/tweet?text=${shareText}" target="_blank" rel="noopener noreferrer" aria-label="Share CampusFresh on X"><span class="contact-icon">${footerIcon("x")}</span><span><small>Twitter / X</small>Share CampusFresh</span><span class="contact-arrow" aria-hidden="true">↗</span></a>
         <a class="contact-card" href="tel:+250798010753"><span class="contact-icon">${footerIcon("phone")}</span><span><small>Phone</small>+250 798 010 753</span></a>
         <div class="contact-card"><span class="contact-icon">${footerIcon("location")}</span><span><small>Location</small>Huye, Rwanda</span></div>
-      </div><div class="footer-bottom"><span>© 2026 CampusFresh. Fresh starts here.</span><div class="footer-links"><button type="button" data-view="tracking">Track order</button><button type="button" data-view="admin">Operations</button></div></div>
+      </div>
+      <div class="footer-bottom"><span>© 2026 CampusFresh. Fresh starts here.</span><div class="footer-links"><button type="button" data-view="tracking">Track order</button><a href="${escapeHtml(ADMIN_PORTAL_URL)}/login" target="_blank" rel="noopener noreferrer">Operations</a></div></div>
     </div></div>`;
   }
 
@@ -1032,34 +1019,14 @@
       confirmation: confirmationView,
       tracking: trackingView,
       partners: partnersView,
-      partnerConfirmation: partnerConfirmationView,
-      admin: adminView
+      partnerConfirmation: partnerConfirmationView
     };
     main.innerHTML = (views[state.view] || homeView)();
-    footer.innerHTML = state.view === "admin" ? "" : footerView();
+    footer.innerHTML = footerView();
     chatRoot.innerHTML = chatWidget();
-    document.body.classList.toggle("admin-mode", state.view === "admin");
     document.querySelector(".toast").classList.toggle("above-chat", state.chatOpen);
     if (state.view === "booking") updateSummary();
     applyTranslations(document.body);
-    filterAdminRows();
-  }
-
-  function filterAdminRows() {
-    const input = document.querySelector("[data-admin-search]");
-    if (!input) return;
-    const query = input.value.trim().toLocaleLowerCase();
-    let matches = 0;
-    document.querySelectorAll(".orders-table tbody tr:not([data-search-empty])").forEach(row => {
-      const emptyState = row.querySelector(".empty-table");
-      const isMatch = !query ? true : !emptyState && row.textContent.toLocaleLowerCase().includes(query);
-      row.hidden = !isMatch;
-      if (isMatch && !emptyState) matches += 1;
-    });
-    const noResults = document.querySelector("[data-search-empty]");
-    if (noResults) noResults.hidden = !query || matches > 0;
-    const status = document.querySelector("#admin-search-status");
-    if (status) status.textContent = t(query && matches === 0 ? "No matching results. Try another search." : "Search your current list");
   }
 
   function updateSummary() {
@@ -1073,8 +1040,36 @@
     document.querySelector("#summary-total").textContent = money(cost());
   }
 
-  function createOrder(form) {
+  async function createOrder(form) {
     const formData = new FormData(form);
+    if (API_BASE_URL) {
+      const submitButton = form.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      try {
+        const result = await apiRequest("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            name: String(formData.get("name") || "").trim(),
+            phone: String(formData.get("phone") || "").trim(),
+            location: String(formData.get("location") || "").trim(),
+            slot: String(formData.get("slot") || ""),
+            serviceId: String(formData.get("service") || ""),
+            weight: state.weight,
+            paymentMethod: String(formData.get("payment") || "")
+          })
+        });
+        state.currentOrder = result.order;
+        state.trackedOrder = result.order;
+        state.trackingId = result.order.id;
+        setView("confirmation");
+      } catch (error) {
+        console.error("CampusFresh booking could not be saved.", error);
+        toast(error.message);
+      } finally {
+        submitButton.disabled = false;
+      }
+      return;
+    }
     const idNumber = Math.max(2050, ...orders.map(order => Number(String(order.id).replace(/\D/g, "")) || 0)) + 1;
     const order = {
       id: `CF-${idNumber}`,
@@ -1121,78 +1116,34 @@
     setView("partnerConfirmation");
   }
 
-  function findOrder(form) {
+  async function findOrder(form) {
     const value = String(new FormData(form).get("orderId") || "").trim();
     state.trackingId = value.toUpperCase();
+    if (API_BASE_URL) {
+      state.trackedOrder = null;
+      state.trackingError = "";
+      state.trackingLoading = true;
+      render();
+      try {
+        const result = await apiRequest(`/api/orders/${encodeURIComponent(state.trackingId)}`);
+        state.trackedOrder = result.order;
+      } catch (error) {
+        console.error("CampusFresh order lookup failed.", error);
+        state.trackingError = error.status === 404
+          ? `We couldn’t find order ${state.trackingId || "—"}. Check the ID and try again.`
+          : error.message;
+      } finally {
+        state.trackingLoading = false;
+        render();
+      }
+      if (state.trackingError) document.querySelector("#tracking-id")?.focus();
+      return;
+    }
     const found = orders.some(order => order.id.toUpperCase() === state.trackingId);
+    state.trackedOrder = found ? orders.find(order => order.id.toUpperCase() === state.trackingId) : null;
     state.trackingError = found ? "" : `We couldn’t find order ${state.trackingId || "—"}. Check the ID and try again.`;
     render();
     if (!found) document.querySelector("#tracking-id")?.focus();
-  }
-
-  function deleteOrderRecord(id) {
-    const order = orders.find(item => item.id === id);
-    if (!order) {
-      toast(t("Order not found."));
-      return;
-    }
-    if (!window.confirm(t("Delete this order and its payment information? This cannot be undone."))) return;
-    const nextOrders = orders.filter(item => item.id !== id);
-    if (!storage.write("campusfresh-orders", nextOrders)) return;
-    orders = nextOrders;
-    if (state.currentOrder?.id === id) state.currentOrder = null;
-    render();
-    toast(t("Order deleted."));
-  }
-
-  function deleteCustomerRecord(orderId) {
-    const customer = orders.find(item => item.id === orderId);
-    if (!customer) {
-      toast(t("Customer not found."));
-      return;
-    }
-    const confirmation = `${t("Delete this customer and all their orders and payments? This cannot be undone.")}\n\n${customer.customer}`;
-    if (!window.confirm(confirmation)) return;
-    const nextOrders = orders.filter(item => !sameCustomer(customer, item));
-    if (!storage.write("campusfresh-orders", nextOrders)) return;
-    orders = nextOrders;
-    if (state.currentOrder && sameCustomer(customer, state.currentOrder)) state.currentOrder = null;
-    render();
-    toast(t("Customer and related orders deleted."));
-  }
-
-  function resetPaymentRecord(id) {
-    const order = orders.find(item => item.id === id);
-    if (!order) {
-      toast(t("Order not found."));
-      return;
-    }
-    if (order.payment === "Pending") {
-      toast(t("Payment is already pending."));
-      return;
-    }
-    if (!window.confirm(t("Reset this order’s payment to Pending?"))) return;
-    const nextOrders = orders.map(item => item.id === id ? { ...item, payment: "Pending" } : item);
-    if (!storage.write("campusfresh-orders", nextOrders)) return;
-    orders = nextOrders;
-    render();
-    toast(t("Payment reset to pending."));
-  }
-
-  function progressOrder(id) {
-    const order = orders.find(item => item.id === id);
-    if (!order) return;
-    const transitions = { Washing: "Ready", Drying: "Ready", Ready: "Delivered" };
-    const next = transitions[order.status];
-    if (!next) return;
-    order.status = next;
-    if (next === "Delivered" && order.payment === "Pending") order.payment = "Paid";
-    if (!storage.write("campusfresh-orders", orders)) {
-      order.status = Object.keys(transitions).find(key => transitions[key] === next) || "Washing";
-      return;
-    }
-    render();
-    toast(`${order.id} marked ${next.toLowerCase()}.`);
   }
 
   document.addEventListener("click", event => {
@@ -1250,32 +1201,6 @@
       document.querySelector('input[name="interest"]').value = state.partnerInterest;
       return;
     }
-    const deleteOrderButton = event.target.closest("[data-delete-order]");
-    if (deleteOrderButton) {
-      deleteOrderRecord(deleteOrderButton.dataset.deleteOrder);
-      return;
-    }
-    const deleteCustomerButton = event.target.closest("[data-delete-customer]");
-    if (deleteCustomerButton) {
-      deleteCustomerRecord(deleteCustomerButton.dataset.deleteCustomer);
-      return;
-    }
-    const resetPaymentButton = event.target.closest("[data-reset-payment]");
-    if (resetPaymentButton) {
-      resetPaymentRecord(resetPaymentButton.dataset.resetPayment);
-      return;
-    }
-    const progressButton = event.target.closest("[data-progress]");
-    if (progressButton) {
-      progressOrder(progressButton.dataset.progress);
-      return;
-    }
-    const adminTab = event.target.closest("[data-admin-tab]");
-    if (adminTab) {
-      state.adminTab = adminTab.dataset.adminTab;
-      render();
-      return;
-    }
     if (event.target.closest("[data-chat-open]")) {
       state.chatOpen = true;
       chatRoot.innerHTML = chatWidget();
@@ -1303,10 +1228,6 @@
   document.addEventListener("input", event => {
     if (event.target.matches("#booking-location")) state.pickup = event.target.value;
     if (event.target.matches("#tracking-id")) state.trackingId = event.target.value;
-    if (event.target.matches("[data-admin-search]")) {
-      state.adminSearch = event.target.value;
-      filterAdminRows();
-    }
   });
   document.addEventListener("change", event => {
     if (event.target.matches("#language-select")) {
@@ -1354,7 +1275,7 @@
   window.addEventListener("storage", event => {
     if (event.key === "campusfresh-orders") {
       orders = storage.read("campusfresh-orders", sampleOrders);
-      if (state.view === "admin" || state.view === "tracking") render();
+      if (!API_BASE_URL && state.view === "tracking") render();
     }
   });
 

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Operations sign in · CampusFresh</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/login.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="brand" href="https://yumvagusengadieudonne5-BIT.github.io/campusfresh/">
+      <img src="/campusfresh-washer.png" alt="">
+      <span>CampusFresh</span>
+    </a>
+    <p class="eyebrow">Private operations portal</p>
+    <h1>Admin sign in</h1>
+    <p class="muted">Sign in with the admin account configured for this service.</p>
+    <p class="login-error" id="login-error" role="alert" hidden>Email or password is incorrect. Check your admin account and try again.</p>
+    <form method="post" action="/login" autocomplete="on">
+      <label for="email">Admin email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+      <button class="primary-button" type="submit">Sign in securely</button>
+    </form>
+    <p class="auth-note">This portal is restricted to the configured admin account. Login attempts are rate limited.</p>
+  </main>
+</body>
+</html>

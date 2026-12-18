@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Operations · CampusFresh</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <aside class="sidebar">
+    <a class="brand" href="https://yumvagusengadieudonne5-BIT.github.io/campusfresh/">
+      <img src="/campusfresh-washer.png" alt="">
+      <span><strong>CampusFresh</strong><small>Operations</small></span>
+    </a>
+    <nav aria-label="Operations sections">
+      <button type="button" class="tab-button active" data-tab="Orders">Orders</button>
+      <button type="button" class="tab-button" data-tab="Customers">Customers</button>
+      <button type="button" class="tab-button" data-tab="Payments">Payments</button>
+    </nav>
+    <form method="post" action="/logout">
+      <button class="logout-button" type="submit">Sign out</button>
+    </form>
+  </aside>
+  <main class="content">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">Restricted admin access</p>
+        <h1>Laundry operations</h1>
+        <p class="muted">Bookings are stored in the protected service database.</p>
+      </div>
+      <a class="secondary-button" href="https://yumvagusengadieudonne5-BIT.github.io/campusfresh/">View public website</a>
+    </header>
+    <section class="metrics" aria-label="Operations summary">
+      <article><span>Total orders</span><strong id="metric-total">—</strong></article>
+      <article><span>In progress</span><strong id="metric-progress">—</strong></article>
+      <article><span>Payments received</span><strong id="metric-collected">—</strong></article>
+      <article><span>Payments pending</span><strong id="metric-pending">—</strong></article>
+    </section>
+    <section class="table-card">
+      <div class="table-heading">
+        <div><h2 id="table-title">Orders</h2><p id="table-description">Recent bookings and their current status.</p></div>
+        <label class="search"><span class="sr-only">Search current list</span><input id="search" type="search" placeholder="Search orders, customers or status"></label>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
