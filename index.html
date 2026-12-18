@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Fresh clothes, zero hassle. CampusFresh collects, washes and delivers laundry for University of Rwanda students in Huye.">
+  <title>CampusFresh — Less laundry. More campus life.</title>
+  <link rel="icon" type="image/png" href="assets/campusfresh-washer.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <header class="site-header" id="site-header">
+      <a class="brand" href="#" data-view="home" aria-label="CampusFresh home">
+        <img class="brand-mark" src="assets/campusfresh-washer.png" alt="">
+        <span>CampusFresh</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#how-it-works" data-scroll="how-it-works">How it works</a>
+        <a href="#about-us" data-scroll="about-us">About us</a>
+        <a href="#services" data-scroll="services">Services</a>
+        <a href="#pricing" data-scroll="pricing">Pricing</a>
+        <a href="#" data-view="partners">For partners</a>
+        <div class="nav-controls">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+            <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.4 8.4 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg>
+          </button>
+          <label class="visually-hidden" for="language-select">Language</label>
+          <select class="language-select" id="language-select" aria-label="Language">
+            <option value="en">EN</option>
+            <option value="rw">RW</option>
+            <option value="fr">FR</option>
+          </select>
+        </div>
+      </nav>
+      <div class="header-actions">
+        <button class="text-button" type="button" data-view="tracking">Track order</button>
+        <button class="button button-primary header-book" type="button" data-view="booking">Book a laundry <span aria-hidden="true">→</span></button>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1"></main>
+    <footer id="site-footer"></footer>
+    <div id="chat-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
