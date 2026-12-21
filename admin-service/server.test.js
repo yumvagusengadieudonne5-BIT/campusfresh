@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const test = require("node:test");
-const { createApp, normalizeCustomer, safeOrderId, validateBooking, verifyPassword } = require("./server");
+const { createApp, normalizeCustomer, safeOrderId, validateBooking, verifyAdminCredentials, verifyPassword } = require("./server");
 
 test("booking totals are calculated from the approved service rate and weight", () => {
   const booking = validateBooking({
@@ -56,6 +56,17 @@ test("admin password verification checks the scrypt hash in constant-time", () =
   assert.equal(verifyPassword(password, encoded), true);
   assert.equal(verifyPassword("incorrect-password", encoded), false);
   assert.equal(verifyPassword(password, "plain-text-password"), false);
+});
+
+test("admin credentials accept the configured username case-insensitively and require the password", () => {
+  const password = "test-only-admin-password";
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const encoded = `scrypt$${salt.toString("base64url")}$${hash.toString("base64url")}`;
+
+  assert.equal(verifyAdminCredentials(" Dieudonne ", password, "dieudonne", encoded), true);
+  assert.equal(verifyAdminCredentials("another-user", password, "dieudonne", encoded), false);
+  assert.equal(verifyAdminCredentials("dieudonne", "incorrect-password", "dieudonne", encoded), false);
 });
 
 test("customer deduplication normalization ignores casing and Unicode composition", () => {

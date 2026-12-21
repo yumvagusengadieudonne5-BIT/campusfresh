@@ -4,28 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Operations sign in · CampusFresh</title>
+  <meta name="theme-color" content="#f1f6fc">
+  <title>Admin sign-in · CampusFresh Operations</title>
   <link rel="stylesheet" href="/admin.css">
   <script src="/login.js" defer></script>
 </head>
 <body class="auth-page">
-  <main class="auth-card">
-    <a class="brand" href="https://yumvagusengadieudonne5-BIT.github.io/campusfresh/">
+  <header class="auth-header">
+    <a class="brand" href="https://campusfresh.vercel.app/">
       <img src="/campusfresh-washer.png" alt="">
       <span>CampusFresh</span>
     </a>
-    <p class="eyebrow">Private operations portal</p>
-    <h1>Admin sign in</h1>
-    <p class="muted">Sign in with the admin account configured for this service.</p>
-    <p class="login-error" id="login-error" role="alert" hidden>Email or password is incorrect. Check your admin account and try again.</p>
-    <form method="post" action="/login" autocomplete="on">
-      <label for="email">Admin email</label>
-      <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
-      <button class="primary-button" type="submit">Sign in securely</button>
-    </form>
-    <p class="auth-note">This portal is restricted to the configured admin account. Login attempts are rate limited.</p>
+    <a class="secondary-button" href="https://campusfresh.vercel.app/">← <span>Back to website</span></a>
+  </header>
+  <main class="auth-main">
+    <div class="auth-card">
+      <section class="auth-aside" aria-label="Operations portal information">
+        <span class="auth-badge"><span aria-hidden="true">▣</span> Admin only</span>
+        <h1>Laundry<br>operations</h1>
+        <p>Manage CampusFresh orders, customers, and payments from one secure workspace.</p>
+        <div class="auth-aside-bottom">
+          <span class="aside-caption">Operations dashboard</span>
+          <div class="auth-tags"><span>Orders</span><span>Customers</span><span>Payments</span></div>
+        </div>
+      </section>
+      <section class="auth-form-panel">
+        <div class="auth-form-wrap">
+          <p class="eyebrow">Welcome back</p>
+          <h2>Admin sign-in</h2>
+          <p class="muted">Sign in to open the Operations Dashboard.</p>
+          <p class="login-error" id="login-error" role="alert" tabindex="-1" hidden>Username or password is incorrect. Check your admin account and try again.</p>
+          <form method="post" action="/login" autocomplete="on">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="80" value="dieudonne">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+            <button class="primary-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="auth-note"><span aria-hidden="true">▣</span> Restricted administrator access. Sign-in attempts are rate limited.</p>
+        </div>
+      </section>
+    </div>
   </main>
+  <footer class="auth-footer"><strong>CampusFresh Operations</strong><span>For CampusFresh administrators</span></footer>
 </body>
 </html>

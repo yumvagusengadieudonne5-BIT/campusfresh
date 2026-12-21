@@ -18,7 +18,7 @@
       "Made for student life": "Pensé pour la vie étudiante", "Student-first laundry care.": "Une lessive pensée pour les étudiants.",
       "Affordable student pricing": "Des tarifs abordables pour les étudiants", "Reliable laundry care": "Un linge pris en charge avec fiabilité",
       "More time for campus life": "Plus de temps pour la vie sur le campus",
-      "Services": "Services", "Pricing": "Tarifs", "For partners": "Partenaires",
+      "Services": "Services", "Pricing": "Tarifs", "For partners": "Partenaires", "Admin sign-in": "Connexion admin",
       "We are a student-focused laundry service dedicated to making university life easier. We provide affordable, reliable, and convenient washing, drying, and folding services, helping students save time and focus on their studies. Our goal is to keep every student fresh, clean, and confident without the stress of doing laundry.": "Nous sommes un service de blanchisserie pensé pour les étudiants et dédié à simplifier la vie universitaire. Nous proposons des services de lavage, séchage et pliage abordables, fiables et pratiques, afin d’aider les étudiants à gagner du temps et à se concentrer sur leurs études. Notre objectif est que chaque étudiant se sente frais, propre et confiant, sans le stress de la lessive.",
       "Track order": "Suivre une commande", "Book a laundry": "Réserver une lessive", "Become a partner": "Devenir partenaire",
       "Track your order": "Suivre votre commande", "Partner with CampusFresh": "Devenir partenaire de CampusFresh",
@@ -159,7 +159,7 @@
       "Made for student life": "Byagenewe ubuzima bw’abanyeshuri", "Student-first laundry care.": "Serivisi yo kumesa yita ku banyeshuri.",
       "Affordable student pricing": "Ibiciro byoroheye abanyeshuri", "Reliable laundry care": "Kwita ku myenda byizewe",
       "More time for campus life": "Igihe kinini cyo kwishimira kampusi",
-      "Services": "Serivisi", "Pricing": "Ibiciro", "For partners": "Abafatanyabikorwa",
+      "Services": "Serivisi", "Pricing": "Ibiciro", "For partners": "Abafatanyabikorwa", "Admin sign-in": "Kwinjira kw'umuyobozi",
       "We are a student-focused laundry service dedicated to making university life easier. We provide affordable, reliable, and convenient washing, drying, and folding services, helping students save time and focus on their studies. Our goal is to keep every student fresh, clean, and confident without the stress of doing laundry.": "Turi serivisi yo kumesa yita ku banyeshuri, igamije koroshya ubuzima bwa kaminuza. Dutanga serivisi zo kumesa, kumisha no kuzingira zihendutse, zizewe kandi zoroshye, zigafasha abanyeshuri kuzigama igihe no kwibanda ku masomo. Intego yacu ni uko buri munyeshuri agira isuku, akiyumva neza kandi akigirira icyizere, atahangayikishijwe no kumesa.",
       "Track order": "Kurikirana itumiza", "Book a laundry": "Tumiza kumesa", "Become a partner": "Ba umufatanyabikorwa",
       "Track your order": "Kurikirana itumiza ryawe", "Partner with CampusFresh": "Fatanya na CampusFresh",
@@ -371,6 +371,8 @@
   const chatRoot = document.querySelector("#chat-root");
   const nav = document.querySelector(".main-nav");
   const menuToggle = document.querySelector(".menu-toggle");
+  const adminLoginLink = document.querySelector("[data-admin-login]");
+  if (adminLoginLink) adminLoginLink.href = `${ADMIN_PORTAL_URL}/login`;
   let toastTimer;
 
   function t(value) {
@@ -1008,7 +1010,7 @@
         <a class="contact-card" href="tel:+250798010753"><span class="contact-icon">${footerIcon("phone")}</span><span><small>Phone</small>+250 798 010 753</span></a>
         <div class="contact-card"><span class="contact-icon">${footerIcon("location")}</span><span><small>Location</small>Huye, Rwanda</span></div>
       </div>
-      <div class="footer-bottom"><span>© 2026 CampusFresh. Fresh starts here.</span><div class="footer-links"><button type="button" data-view="tracking">Track order</button><a href="${escapeHtml(ADMIN_PORTAL_URL)}/login" target="_blank" rel="noopener noreferrer">Operations</a></div></div>
+      <div class="footer-bottom"><span>© 2026 CampusFresh. Fresh starts here.</span><div class="footer-links"><button type="button" data-view="tracking">Track order</button></div></div>
     </div></div>`;
   }
 

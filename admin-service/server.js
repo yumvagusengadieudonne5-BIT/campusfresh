@@ -62,6 +62,13 @@ function verifyPassword(password, encodedHash) {
   return crypto.timingSafeEqual(actual, parts.hashBuffer);
 }
 
+function verifyAdminCredentials(username, password, expectedUsername, encodedHash) {
+  const normalizedUsername = typeof username === "string"
+    ? username.trim().toLocaleLowerCase("en-US")
+    : "";
+  return normalizedUsername === expectedUsername && verifyPassword(password, encodedHash);
+}
+
 function validateBooking(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -103,7 +110,7 @@ function safeOrderId(value) {
 }
 
 function createApp({ pool, env = process.env }) {
-  const adminEmail = String(env.ADMIN_EMAIL || "").trim().toLocaleLowerCase("en-US");
+  const adminUsername = String(env.ADMIN_USERNAME || env.ADMIN_EMAIL || "").trim().toLocaleLowerCase("en-US");
   const adminPasswordHash = env.ADMIN_PASSWORD_HASH;
   const sessionSecret = env.SESSION_SECRET;
   const allowedOrigins = new Set(
@@ -167,12 +174,12 @@ function createApp({ pool, env = process.env }) {
     return next();
   };
   const requireAdminApi = (req, res, next) => {
-    if (req.session?.adminEmail !== adminEmail) return res.status(401).json({ error: "Please sign in again." });
+    if (req.session?.adminUsername !== adminUsername) return res.status(401).json({ error: "Please sign in again." });
     res.set("Cache-Control", "no-store");
     return next();
   };
   const requireAdminPage = (req, res, next) => {
-    if (req.session?.adminEmail !== adminEmail) return res.redirect(303, "/login");
+    if (req.session?.adminUsername !== adminUsername) return res.redirect(303, "/login");
     res.set("Cache-Control", "no-store");
     return next();
   };
@@ -193,7 +200,7 @@ function createApp({ pool, env = process.env }) {
   });
   app.get("/", (req, res) => res.redirect(302, "/login"));
   app.get("/login", (req, res) => {
-    if (req.session?.adminEmail === adminEmail) return res.redirect(303, "/admin");
+    if (req.session?.adminUsername === adminUsername) return res.redirect(303, "/admin");
     return res.sendFile(loginPage);
   });
   app.get("/admin.css", (req, res) => res.sendFile(publicStyles));
@@ -203,14 +210,14 @@ function createApp({ pool, env = process.env }) {
   app.get("/admin.js", requireAdminPage, (req, res) => res.sendFile(adminScript));
 
   app.post("/login", loginLimiter, requireSameOrigin, (req, res, next) => {
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLocaleLowerCase("en-US") : "";
+    const username = req.body?.username;
     const password = typeof req.body?.password === "string" ? req.body.password : "";
-    if (email !== adminEmail || !verifyPassword(password, adminPasswordHash)) {
+    if (!verifyAdminCredentials(username, password, adminUsername, adminPasswordHash)) {
       return res.redirect(303, "/login?error=1");
     }
     return req.session.regenerate(error => {
       if (error) return next(error);
-      req.session.adminEmail = adminEmail;
+      req.session.adminUsername = adminUsername;
       return req.session.save(saveError => {
         if (saveError) return next(saveError);
         return res.redirect(303, "/admin");
@@ -416,8 +423,8 @@ function createApp({ pool, env = process.env }) {
 
 async function start() {
   const env = process.env;
-  if (!env.DATABASE_URL || !env.ADMIN_EMAIL || !passwordHashParts(env.ADMIN_PASSWORD_HASH) || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
-    throw new Error("Set DATABASE_URL, ADMIN_EMAIL, a valid ADMIN_PASSWORD_HASH, and a 32-character SESSION_SECRET.");
+  if (!env.DATABASE_URL || !String(env.ADMIN_USERNAME || env.ADMIN_EMAIL || "").trim() || !passwordHashParts(env.ADMIN_PASSWORD_HASH) || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+    throw new Error("Set DATABASE_URL, ADMIN_USERNAME, a valid ADMIN_PASSWORD_HASH, and a 32-character SESSION_SECRET.");
   }
   const pool = new Pool({ connectionString: env.DATABASE_URL });
   try {
@@ -439,4 +446,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { SERVICE_RATES, createApp, normalizeCustomer, passwordHashParts, safeOrderId, validateBooking, verifyPassword };
+module.exports = { SERVICE_RATES, createApp, normalizeCustomer, passwordHashParts, safeOrderId, validateBooking, verifyAdminCredentials, verifyPassword };
