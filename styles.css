@@ -41,9 +41,6 @@ h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -.045em; }
 .language-select { height: 36px; min-width: 54px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; color: var(--navy); background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
 .main-nav a, .text-button { transition: color .18s ease; }
 .main-nav a:hover, .text-button:hover { color: var(--blue); }
-.main-nav .admin-signin-link { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.admin-signin-link svg { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: var(--blue); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.main-nav .admin-signin-link:hover { color: var(--blue); }
 .header-actions { display: flex; align-items: center; gap: 22px; white-space: nowrap; }
 .text-button { border: 0; background: transparent; color: var(--navy); font-size: 13px; font-weight: 700; padding: 10px 0; }
 .button { border: 1px solid transparent; border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 700; display: inline-flex; gap: 10px; align-items: center; justify-content: center; transition: background .2s, transform .2s, box-shadow .2s; }
@@ -480,7 +477,6 @@ a.contact-card:hover { transform: translateY(-2px); background: #1b4564; border-
 :root[data-theme="dark"] .text-button,
 :root[data-theme="dark"] .theme-toggle,
 :root[data-theme="dark"] .language-select { color: var(--ink); }
-:root[data-theme="dark"] .main-nav .admin-signin-link { color: var(--ink); }
 :root[data-theme="dark"] .language-select { background: var(--card-bg); }
 :root[data-theme="dark"] .theme-toggle:hover { background: #173951; }
 :root[data-theme="dark"] .hero,
@@ -527,7 +523,6 @@ a.contact-card:hover { transform: translateY(-2px); background: #1b4564; border-
 :root[data-theme="dark"] .step-icon,
 :root[data-theme="dark"] .service-icon { background: #18374f; }
 :root[data-theme="dark"] .tracking-search input { border-color: var(--line); }
-.admin-signin-link { transition: color .18s ease; }
 .site-header, .main-nav, main, .page-shell, .site-footer, .chat-window, .theme-toggle, .language-select {
   transition: background-color .25s ease, color .25s ease, border-color .25s ease;
 }
